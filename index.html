@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中学生 計算チャレンジ！</title>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- ベースデザイン --- */
+        :root {
+            --primary-color: #FF9F1C; /* オレンジ */
+            --secondary-color: #2EC4B6; /* ターコイズ */
+            --accent-color: #FFBF69;
+            --bg-color: #CBF3F0;
+            --text-color: #333;
+            --white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: manipulation; /* スマホでのダブルタップ拡大防止 */
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(var(--white) 20%, transparent 20%),
+                              radial-gradient(var(--white) 20%, transparent 20%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        /* --- コンテナ（アプリの枠） --- */
+        #app-container {
+            background: var(--white);
+            width: 100%;
+            max-width: 400px;
+            min-height: 600px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        /* --- 画面切り替え用 --- */
+        .screen {
+            display: none; /* デフォルト非表示 */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- ボタン共通 --- */
+        .btn {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #E08E1A; /* 立体感 */
+            transition: transform 0.1s;
+            font-weight: 800;
+            margin-top: 20px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* --- ゲーム画面 --- */
+        #timer-bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        #timer-fill {
+            height: 100%;
+            background: var(--secondary-color);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .score-display {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--text-color);
+            margin-bottom: 10px;
+        }
+
+        #question-area {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 20px 0;
+            text-align: center;
+            min-height: 60px;
+        }
+
+        #answer-display {
+            width: 100%;
+            height: 60px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            border: 2px solid var(--secondary-color);
+        }
+
+        /* --- テンキーパッド --- */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        .key {
+            background: var(--bg-color);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            padding: 15px 0;
+            font-weight: bold;
+            color: var(--secondary-color);
+            cursor: pointer;
+            box-shadow: 0 3px 0 #a8dcd9;
+        }
+        
+        .key:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        .key-enter {
+            background-color: var(--secondary-color);
+            color: white;
+            box-shadow: 0 3px 0 #208b81;
+        }
+
+        .key-del {
+            background-color: #ff6b6b;
+            color: white;
+            box-shadow: 0 3px 0 #c94545;
+        }
+
+        /* --- 結果画面 --- */
+        #final-score {
+            font-size: 4rem;
+            color: var(--primary-color);
+            font-weight: 800;
+        }
+        
+        .result-msg {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+
+        /* --- 正解・不正解エフェクト --- */
+        .flash-correct {
+            animation: flashGreen 0.3s;
+        }
+        .flash-wrong {
+            animation: flashRed 0.3s;
+        }
+
+        @keyframes flashGreen {
+            0% { background-color: var(--white); }
+            50% { background-color: #d4edda; }
+            100% { background-color: var(--white); }
+        }
+        @keyframes flashRed {
+            0% { background-color: var(--white); }
+            50% { background-color: #f8d7da; }
+            100% { background-color: var(--white); }
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="start-screen" class="screen active">
+        <h1>🔢 中学生<br>計算ドリル</h1>
+        <div style="font-size: 5rem; margin: 20px;">🚀</div>
+        <p>正の数・負の数の計算に<br>チャレンジしよう！</p>
+        <p>制限時間：60秒</p>
+        <button class="btn" onclick="startGame()">スタート！</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="score-display">スコア: <span id="current-score">0</span></div>
+        <div id="timer-bar"><div id="timer-fill"></div></div>
+        
+        <div id="question-area">5 + (-3)</div>
+        
+        <div id="answer-display"></div>
+
+        <div class="keypad">
+            <button class="key" onclick="inputNum(7)">7</button>
+            <button class="key" onclick="inputNum(8)">8</button>
+            <button class="key" onclick="inputNum(9)">9</button>
+            
+            <button class="key" onclick="inputNum(4)">4</button>
+            <button class="key" onclick="inputNum(5)">5</button>
+            <button class="key" onclick="inputNum(6)">6</button>
+            
+            <button class="key" onclick="inputNum(1)">1</button>
+            <button class="key" onclick="inputNum(2)">2</button>
+            <button class="key" onclick="inputNum(3)">3</button>
+            
+            <button class="key" onclick="inputNum('-')">-</button>
+            <button class="key" onclick="inputNum(0)">0</button>
+            <button class="key key-del" onclick="deleteInput()">⌫</button>
+        </div>
+        
+        <button class="key key-enter" style="width: 100%; margin-top: 10px;" onclick="checkAnswer()">決定</button>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h1>終了！</h1>
+        <div class="result-msg">あなたのスコアは...</div>
+        <div id="final-score">0</div>
+        <p id="feedback-msg">すごい！</p>
+        <button class="btn" onclick="showStartScreen()">もう一回！</button>
+    </div>
+</div>
+
+<script>
+    // 変数定義
+    let score = 0;
+    let timeLeft = 60;
+    let timerInterval;
+    let currentAnswer = 0;
+    let inputString = "";
+    
+    // DOM要素
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const questionArea = document.getElementById('question-area');
+    const answerDisplay = document.getElementById('answer-display');
+    const currentScoreEl = document.getElementById('current-score');
+    const timerFill = document.getElementById('timer-fill');
+    const finalScoreEl = document.getElementById('final-score');
+    const feedbackMsg = document.getElementById('feedback-msg');
+    const container = document.getElementById('app-container');
+
+    // 画面切り替え関数
+    function switchScreen(screen) {
+        startScreen.classList.remove('active');
+        gameScreen.classList.remove('active');
+        resultScreen.classList.remove('active');
+        screen.classList.add('active');
+    }
+
+    function showStartScreen() {
+        switchScreen(startScreen);
+    }
+
+    // ゲーム開始
+    function startGame() {
+        score = 0;
+        timeLeft = 60;
+        currentScoreEl.innerText = score;
+        inputString = "";
+        updateDisplay();
+        switchScreen(gameScreen);
+        nextQuestion();
+        
+        // タイマー開始
+        timerFill.style.width = '100%';
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            const percentage = (timeLeft / 60) * 100;
+            timerFill.style.width = percentage + '%';
+            
+            // 色を変える（残り時間が少ないと赤）
+            if(percentage < 20) {
+                timerFill.style.background = '#ff6b6b';
+            } else {
+                timerFill.style.background = 'var(--secondary-color)';
+            }
+
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    // 問題作成ロジック（中学生向け）
+    function nextQuestion() {
+        inputString = "";
+        updateDisplay();
+
+        // 演算子を決める (0:足し算, 1:引き算, 2:掛け算, 3:割り算)
+        // 中学生レベルなので掛け算・割り算の頻度もそれなりに
+        const type = Math.floor(Math.random() * 4); 
+        
+        let a, b, symbol;
+
+        // 難易度調整: -15 から 15 の範囲の整数（0を除く）
+        const getRandomInt = () => {
+            let n = Math.floor(Math.random() * 31) - 15;
+            return n === 0 ? 1 : n; // 0は避ける
+        };
+
+        a = getRandomInt();
+        b = getRandomInt();
+
+        switch(type) {
+            case 0: // 足し算
+                symbol = "+";
+                currentAnswer = a + b;
+                break;
+            case 1: // 引き算
+                symbol = "-";
+                currentAnswer = a - b;
+                break;
+            case 2: // 掛け算
+                // 掛け算は数が大きくなりすぎないように調整
+                a = (Math.floor(Math.random() * 19) - 9); // -9 ~ 9
+                b = (Math.floor(Math.random() * 19) - 9);
+                if(a===0) a=2; if(b===0) b=3;
+                symbol = "×";
+                currentAnswer = a * b;
+                break;
+            case 3: // 割り算
+                // 割り切れる数を作るため、答えから逆算する
+                // 答え(-9 ~ 9)
+                let ans = (Math.floor(Math.random() * 19) - 9);
+                if(ans===0) ans=2;
+                b = (Math.floor(Math.random() * 18) - 9); // 割る数
+                if (b === 0) b = 2;
+                a = ans * b; // 割られる数
+                symbol = "÷";
+                currentAnswer = ans;
+                break;
+        }
+
+        // 数式の表示整形 (負の数にはカッコをつける)
+        const formatNum = (n) => n < 0 ? `(${n})` : `${n}`;
+        questionArea.innerText = `${formatNum(a)} ${symbol} ${formatNum(b)}`;
+    }
+
+    // テンキー入力処理
+    function inputNum(val) {
+        // マイナスは先頭のみ許可
+        if (val === '-') {
+            if (inputString.length === 0) {
+                inputString += val;
+            }
+        } else {
+            // 数字はそのまま追加（長すぎ防止）
+            if (inputString.length < 6) {
+                inputString += val;
+            }
+        }
+        updateDisplay();
+    }
+
+    function deleteInput() {
+        inputString = inputString.slice(0, -1);
+        updateDisplay();
+    }
+
+    function updateDisplay() {
+        answerDisplay.innerText = inputString;
+    }
+
+    // 答え合わせ
+    function checkAnswer() {
+        if (inputString === "" || inputString === "-") return;
+
+        const userAns = parseInt(inputString);
+        
+        if (userAns === currentAnswer) {
+            // 正解
+            score += 10; // 1問10点
+            currentScoreEl.innerText = score;
+            container.classList.add('flash-correct');
+            setTimeout(() => container.classList.remove('flash-correct'), 300);
+            nextQuestion();
+        } else {
+            // 不正解
+            container.classList.add('flash-wrong');
+            setTimeout(() => container.classList.remove('flash-wrong'), 300);
+            inputString = "";
+            updateDisplay();
+            // 不正解でも次の問題へ行くか、やり直させるか。ここではやり直し（クリアのみ）
+        }
+    }
+
+    // ゲーム終了
+    function endGame() {
+        clearInterval(timerInterval);
+        finalScoreEl.innerText = score;
+        
+        // スコアに応じたメッセージ
+        if (score >= 150) {
+            feedbackMsg.innerText = "数学博士レベル！🏆";
+        } else if (score >= 100) {
+            feedbackMsg.innerText = "すごい計算力！✨";
+        } else if (score >= 50) {
+            feedbackMsg.innerText = "ナイスファイト！👍";
+        } else {
+            feedbackMsg.innerText = "次はもっといける！💪";
+        }
+        
+        switchScreen(resultScreen);
+    }
+</script>
+
+</body>
+</html>
